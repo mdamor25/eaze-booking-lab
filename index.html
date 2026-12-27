@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#102e2b">
+  <title>Eaze Booking Lab · Maxwell D’Amore</title>
+  <meta name="description" content="Try a recurring class reservation, resolve a capacity conflict and cancel a booking in a local scheduling demo by Maxwell D’Amore.">
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="app.mjs"></script>
+</head>
+<body>
+  <header>
+    <div class="frame top">
+      <div class="brand"><i aria-hidden="true"></i>Eaze</div>
+      <span class="product">Booking Lab</span>
+      <div class="actions">
+        <span class="mode">Demo data</span>
+        <button id="reset">Reset demo</button>
+      </div>
+    </div>
+  </header>
+  <main class="frame">
+    <div class="intro">
+      <div>
+        <p class="eyebrow">Northline Studio</p>
+        <h1>Strength training</h1>
+        <p class="details">Small group <span>·</span> 50 minutes <span>·</span> 6 spots per class</p>
+      </div>
+      <button id="bookings" aria-haspopup="dialog">My bookings <span id="count">0</span></button>
+    </div>
+    <div class="layout">
+      <section class="calendar" aria-label="Training calendar">
+        <div class="calendar-head">
+          <h2 id="month">March 2027</h2>
+          <div class="weeks">
+            <button id="prev" aria-label="Previous week">‹</button>
+            <span id="week" aria-live="polite"></span>
+            <button id="next" aria-label="Next week">›</button>
+          </div>
+        </div>
+        <div id="grid"></div>
+        <div class="legend">
+          <span>Available</span><span>1–2 left</span><span>Full</span>
+          <small>Studio time · ET</small>
+        </div>
+      </section>
+      <section class="booking" aria-labelledby="form-title">
+        <div class="booking-head">
+          <p class="eyebrow" id="form-title">Your selection</p>
+          <h2 id="selection"></h2>
+        </div>
+        <div class="controls">
+          <div class="row">
+            <span id="group-label">Guests</span>
+            <div class="stepper" role="group" aria-labelledby="group-label">
+              <button id="minus" aria-label="Remove guest">−</button>
+              <output id="guests"></output>
+              <button id="plus" aria-label="Add guest">+</button>
+            </div>
+          </div>
+          <div class="tabs" role="group" aria-label="Frequency">
+            <button id="once">Once</button>
+            <button id="weekly">Weekly</button>
+          </div>
+          <div id="summary" aria-live="polite" aria-atomic="true"></div>
+          <button class="primary" id="confirm"></button>
+        </div>
+      </section>
+    </div>
+    <p class="tip" id="tip">Try adding a second guest to the weekly booking. Which Tuesday runs out of room?</p>
+    <noscript>Enable JavaScript to use the booking calendar.</noscript>
+    <footer>
+      <span>Independent demo by <a href="https://github.com/mdamor25">Maxwell D’Amore</a></span>
+      <a href="https://github.com/mdamor25/eaze-booking-lab">View source ↗</a>
+    </footer>
+  </main>
+  <dialog aria-labelledby="dialog-title">
+    <div class="modal-head">
+      <h2 id="dialog-title">My bookings</h2>
+      <button id="close" aria-label="Close">×</button>
+    </div>
+    <p id="notice" role="status"></p>
+    <div id="reservations"></div>
+    <button class="primary" id="done">Back to schedule</button>
+  </dialog>
+</body>
+</html>
