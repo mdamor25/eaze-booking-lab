@@ -1,72 +1,112 @@
-import test from 'node:test';
-import assert from 'node:assert/strict';
-import { cancel, dateOf, days, hours, maxGuests, nearestTime, preview, reserve, seatsLeft, weeks } from './schedule.mjs';
-
-const tuesday = { week: 0, day: 1, time: 2, guests: 1, weekly: true };
-
-test('one full week rejects the entire series and suggests a nearby time', () => {
-  const group = { ...tuesday, guests: 2 };
-  const bookings = [];
-  const { slots } = preview(bookings, group);
-  assert.deepEqual(slots.map(dateOf), [2, 9, 16, 23]);
-  assert.deepEqual(slots.map(s => s.fits), [true, true, false, true]);
-  assert.equal(reserve(bookings, group), bookings);
-  assert.equal(nearestTime(bookings, group), 3);
-  assert.equal(reserve(bookings, { ...group, time: 3 })[0].slots.length, 4);
-});
-
-test('a series never backfills earlier weeks or extends past the schedule', () => {
-  assert.deepEqual(preview([], { ...tuesday, week: 2 }).slots.map(dateOf), [16, 23]);
-  assert.equal(preview([], { ...tuesday, week: 3 }).slots.length, 1);
-  assert.equal(preview([], { ...tuesday, weekly: false }).slots.length, 1);
-});
-
-test('a stale preview cannot take the same last seat twice', () => {
-  const lastSeat = { ...tuesday, week: 2, weekly: false };
-  assert.ok(preview([], tuesday).fits);
-  const updated = reserve([], lastSeat);
-  assert.equal(reserve(updated, tuesday), updated);
-  assert.equal(seatsLeft(updated, lastSeat), 0);
-  assert.equal(seatsLeft(updated, tuesday), 3);
-});
-
-test('canceling a series keeps the overlapping one-off reservation', () => {
-  const single = reserve([], { ...tuesday, weekly: false });
-  const both = reserve(single, tuesday);
-  assert.equal(seatsLeft(both, tuesday), 1);
-  assert.deepEqual(cancel(both, 1), single);
-  assert.equal(seatsLeft(single, tuesday), 2);
-});
-
-test('invalid dates, times, frequencies and group sizes cannot reserve seats', () => {
-  for (const invalid of [{ week: -1 }, { day: 5 }, { time: 1.5 }, { weekly: 'yes' },
-    { guests: 0 }, { guests: 4.1 }, { guests: 5 }]) {
-    assert.throws(() => reserve([], { ...tuesday, ...invalid }), RangeError);
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {
+  initial,
+  inventory,
+  quote,
+  hold,
+  resolve,
+  preview,
+  change,
+  nextWeek,
+  advance,
+  publish,
+  find,
+} from './schedule.mjs'
+const s = initial(),
+  date = 'Mar 9',
+  draft = { ...s.template, start: 1080, price: 40 }
+const review = preview(s, 'Mar 2', draft, 'future')
+const edited = change(s, 'Mar 2', draft, 'future', review)
+test('a series edit protects orders and holds, skips collisions and reaches posted dates beyond the window', () => {
+  assert.deepEqual(
+    review.map((r) => r.move),
+    [false, true, false, false, true],
+  )
+  assert.deepEqual(
+    edited.sessions.map((i) => i.price),
+    [32, 40, 32, 32, 40],
+  )
+  assert.equal(find(s, date).price, 32)
+  assert.throws(() => quote(edited, 'Mar 30', 1), /window/)
+  assert.equal(quote(nextWeek(edited), 'Mar 30', 1).price, 40)
+})
+test('single class override survives publishing, future dates use weekly defaults', () => {
+  const once = change(
+    edited,
+    date,
+    s.template,
+    'one',
+    preview(edited, date, s.template, 'one'),
+  )
+  assert.deepEqual(publish(once), once)
+  assert.equal(find(once, date).price, 32)
+  assert.equal(find(nextWeek(nextWeek(once)), 'Apr 6').price, 40)
+})
+test('new holds invalidate an owner preview and expire on the exact minute', () => {
+  const busy = hold(s, quote(s, date, 3))
+  assert.throws(() => change(busy, 'Mar 2', draft, 'future', review), /changed/)
+  assert.equal(inventory(advance(busy, 4), find(busy, date)).held, 3)
+  const free = advance(busy, 5)
+  assert.equal(inventory(free, find(free, date)).open, 6)
+  assert.throws(() => resolve(free, 1, 'paid'), /no longer/)
+})
+test('an old quote never accepts an edited price or a different venue', () => {
+  for (const terms of [
+    { ...s.template, price: 34 },
+    { ...s.template, place: 'West Field' },
+  ]) {
+    const fresh = change(s, date, terms, 'one', preview(s, date, terms, 'one'))
+    assert.throws(() => hold(fresh, quote(s, date, 2)), /terms changed/)
   }
-});
-
-test('every combination preserves capacity and any suggested time fits the whole group', () => {
-  for (let week = 0; week < weeks; week++) {
-    for (const day of days.keys()) {
-      for (const time of hours.keys()) {
-        for (let guests = 1; guests <= maxGuests; guests++) {
-          for (const weekly of [false, true]) {
-            const request = { week, day, time, guests, weekly };
-            const { fits, slots } = preview([], request);
-            const result = reserve([], request);
-            assert.equal(result.length, Number(fits));
-            for (const slot of slots) {
-              const expected = slot.available - (fits ? guests : 0);
-              assert.equal(seatsLeft(result, slot), expected);
-              assert.ok(expected >= 0);
-            }
-            const alternative = nearestTime([], request);
-            if (alternative !== undefined) {
-              assert.ok(preview([], { ...request, time: alternative }).fits);
-            }
-          }
+})
+test('same quote, two shoppers, only one can hold the last three places', () => {
+  const q = quote(s, 'Mar 2', 3),
+    first = hold(s, q)
+  assert.throws(() => hold(first, q), /enough spots/)
+  const paid = resolve(first, 1, 'paid')
+  assert.equal(resolve(paid, 1, 'paid'), paid)
+  const cancelled = resolve(paid, 1, 'cancelled')
+  assert.equal(resolve(cancelled, 1, 'cancelled'), cancelled)
+  assert.deepEqual(inventory(cancelled, find(cancelled, 'Mar 2')), {
+    sold: 3,
+    held: 0,
+    open: 3,
+  })
+  assert.equal(inventory(cancelled, find(cancelled, 'Mar 16')).held, 2)
+})
+test('only overlapping minutes block the trainer', () => {
+  for (let start = 990; start <= 1170; start++) {
+    const result = preview(s, 'Mar 23', { ...draft, start }, 'one')[0]
+    assert.equal(result.move, start + 50 <= 1080 || start >= 1140)
+  }
+})
+test('invalid inputs and past sessions cannot be sold', () => {
+  for (const qty of [0, -1, 1.2, 5, NaN])
+    assert.throws(() => quote(s, date, qty))
+  for (const capacity of [0, 17, NaN])
+    assert.throws(() => preview(s, date, { ...draft, capacity }, 'one'))
+  assert.throws(() => quote(nextWeek(s), 'Mar 2', 1))
+})
+test('available + held + booked always equals capacity through every pair of group sizes', () => {
+  for (let capacity = 1; capacity <= 16; capacity++)
+    for (let a = 1; a <= 4; a++)
+      for (let b = 1; b <= 4; b++) {
+        const terms = { ...draft, capacity }
+        let state = change(
+          s,
+          date,
+          terms,
+          'one',
+          preview(s, date, terms, 'one'),
+        )
+        for (const qty of [a, b]) {
+          const left = inventory(state, find(state, date)).open
+          if (left < qty) assert.throws(() => quote(state, date, qty))
+          else state = hold(state, quote(state, date, qty))
         }
+        const { open, sold, held } = inventory(state, find(state, date))
+        assert.ok(open >= 0)
+        assert.equal(open + sold + held, capacity)
       }
-    }
-  }
-});
+})

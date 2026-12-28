@@ -1,43 +1,27 @@
-# Eaze Booking Lab
+# EAZE · Owner schedule
 
-**Can two people book the same class every Tuesday if one week only has a single spot left?**
+Evan and I are building EAZE for service businesses. This repo is where I'm trying out the scheduling side with a made-up training studio.
 
-[**Try the live demo ↗**](https://mdamor25.github.io/eaze-booking-lab/) · [Scheduling logic](./schedule.mjs) · [Tests](./schedule.test.mjs)
+My first version had the customer book four Tuesdays at once. I got that part wrong. The trainer sets up a weekly class once, but someone should be able to book March 9 without committing to the rest of March.
 
-I'm [Maxwell D’Amore](https://github.com/mdamor25), co-founder of **Eaze**, where I work on booking and scheduling for service businesses. I built this standalone example to show how a recurring reservation can fail even when the first date looks wide open. The studio and all reservations are fictional. Everything runs in your browser.
+[Open the owner calendar](https://mdamor25.github.io/eaze-booking-lab/)
 
-[![Eaze Booking Lab showing four Tuesday classes with three, two, one and four spots available](./preview.png)](https://mdamor25.github.io/eaze-booking-lab/)
+## Moving a class
 
-## Try it in 30 seconds
+The trainer wants to move Tuesday strength from 5 to 6. Somebody already paid for the first class. Two spots are on hold for another date. On March 23 the trainer has a private lesson at 6.
 
-1. Start with the selected **Tuesday at 5 PM**. The first class has three spots left.
-2. Add a second guest. March 16 only has room for one, so the entire series is blocked. The other three dates keep their seats.
-3. Switch to **7 PM** and book all four sessions. Move between weeks to see each count change.
-4. Open **My bookings** and cancel. Every session gets exactly two spots back.
+The editor shows which dates can move before the owner saves anything. March 30 is the one I kept coming back to. It's already on the trainer's calendar, even though customers can't book that far ahead right now. If it stays at 5 by accident, the wrong time shows up when the next week opens.
 
-## How it works
+## What I'm checking
 
-| Decision | Reason |
-| --- | --- |
-| Check every date before accepting a series | A customer asking for four weeks should know up front if one date won't work. |
-| Suggest another time on the same weekday | A different time only helps if the whole group fits on every requested date. |
-| Derive availability from the original schedule and current bookings | Canceling one booking restores its seats while preserving overlapping reservations. |
-| Use a studio date and time slot as the class identity | A visitor's time zone can't shift a Tuesday class into another day. |
+- [Schedule and checkout](./schedule.mjs) keep each date's price, location and capacity together. I can change one class without changing the weekly defaults.
+- A quote doesn't save a seat. A hold does. If the owner edits an empty class while someone is looking at a quote, checkout checks the version again.
+- [Tests](./schedule.test.mjs) cover a competing booking, expired holds, a single-date cancellation, and the difference between back-to-back sessions and a real overlap.
 
-The demo keeps a single in-memory schedule. Reloading resets it. A real multi-user booking service would need to check and reserve capacity in a single database transaction so two clients can't take the last spot.
+## Still open
 
-## Run locally
+I'd like to work through what the trainer sees when a booked class needs to move and the customer can't make the new time. For now the editor leaves that class alone.
 
-From the repository root, serve the static files and open [localhost:8000](http://localhost:8000).
+This is a browser prototype with sample orders. The time buttons advance a simulated clock. Nothing is charged or messaged. A real checkout needs a shared database transaction for the inventory check and the hold. Two browser tabs here have separate schedules.
 
-```sh
-python -m http.server 8000 --bind 127.0.0.1
-```
-
-Run the tests with Node.js 20 or newer. There are no packages to install.
-
-```sh
-node --test schedule.test.mjs
-```
-
-The suite checks a stale preview, overlapping reservations, cancellation, invalid input, and all 640 combinations of start week, weekday, time, group size, and frequency.
+Run `node --test` with Node 20 or later. To open it locally, run `python -m http.server 8000 --bind 127.0.0.1` and visit [localhost:8000](http://localhost:8000).
