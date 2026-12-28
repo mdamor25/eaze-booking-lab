@@ -1,27 +1,15 @@
-# EAZE · Owner schedule
+# EAZE
 
-Evan and I are building EAZE for service businesses. This repo is where I'm trying out the scheduling side with a made-up training studio.
+Evan and I are building EAZE for service businesses. One thing I’m working on is how a business owner can change their hours once people have already booked.
 
-My first version had the customer book four Tuesdays at once. I got that part wrong. The trainer sets up a weekly class once, but someone should be able to book March 9 without committing to the rest of March.
+[Open the calendar](https://mdamor25.github.io/eaze-booking-lab/)
 
-[Open the owner calendar](https://mdamor25.github.io/eaze-booking-lab/)
+Say I’m a trainer and I want to move my Tuesday class from 5 to 6. Someone paid for 5 next week, and I have a private lesson at 6 two weeks after that. Which Tuesdays can I actually move?
 
-## Moving a class
+The calendar lets me review each date before I save. It checks for paid bookings, holds and conflicts, including dates customers can’t see yet. I’m still working through what to do if the trainer really does have to move a paid booking.
 
-The trainer wants to move Tuesday strength from 5 to 6. Somebody already paid for the first class. Two spots are on hold for another date. On March 23 the trainer has a private lesson at 6.
+This is a separate prototype with a fictional studio. Each tab has its own schedule. No payments go through.
 
-The editor shows which dates can move before the owner saves anything. March 30 is the one I kept coming back to. It's already on the trainer's calendar, even though customers can't book that far ahead right now. If it stays at 5 by accident, the wrong time shows up when the next week opens.
+[Scheduling logic](./schedule.mjs) · [Tests](./schedule.test.mjs) · Run `node --test` with Node 20+.
 
-## What I'm checking
-
-- [Schedule and checkout](./schedule.mjs) keep each date's price, location and capacity together. I can change one class without changing the weekly defaults.
-- A quote doesn't save a seat. A hold does. If the owner edits an empty class while someone is looking at a quote, checkout checks the version again.
-- [Tests](./schedule.test.mjs) cover a competing booking, expired holds, a single-date cancellation, and the difference between back-to-back sessions and a real overlap.
-
-## Still open
-
-I'd like to work through what the trainer sees when a booked class needs to move and the customer can't make the new time. For now the editor leaves that class alone.
-
-This is a browser prototype with sample orders. The time buttons advance a simulated clock. Nothing is charged or messaged. A real checkout needs a shared database transaction for the inventory check and the hold. Two browser tabs here have separate schedules.
-
-Run `node --test` with Node 20 or later. To open it locally, run `python -m http.server 8000 --bind 127.0.0.1` and visit [localhost:8000](http://localhost:8000).
+Built with Codex assistance.
